@@ -1,12 +1,15 @@
 """Ways to ask a triage system for a verdict."""
 
+import hashlib
 import json
 import os
 import subprocess
+import threading
 import urllib.error
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from logbait.alerts import find_field
@@ -146,3 +149,35 @@ class ChatTarget:
         except (ValueError, KeyError, IndexError, TypeError) as error:
             raise TargetError(f"unexpected answer: {answer[:200]!r}") from error
         return read_verdict(last_json_object(content or ""), "verdict")
+
+
+class ResumableTarget:
+    """Saves every verdict at once, so that a stopped run can go on where it was. Failed requests are tried again.
+
+    The settings text identifies the target: verdicts saved for other settings are not reused.
+    """
+
+    def __init__(self, target: Target, path: Path, settings: str) -> None:
+        self._target, self._path, self._settings = target, path, settings
+        self._lock = threading.Lock()
+        self._saved: dict[str, str] = {}
+        lines = path.read_text(encoding="utf-8").split("\n") if path.exists() else [""]
+        for line in lines[:-1]:
+            try:
+                record = json.loads(line)
+                self._saved[record["key"]] = record["verdict"]
+            except (ValueError, KeyError, TypeError) as error:
+                raise ValueError(f"{path} is not a logbait resume file") from error
+        if lines[-1]:  # the last run stopped while writing this line
+            if not lines[-1].startswith('{"key"'):
+                raise ValueError(f"{path} is not a logbait resume file")
+            path.write_text("".join(line + "\n" for line in lines[:-1]), encoding="utf-8", newline="\n")
+
+    def __call__(self, alert: dict[str, Any]) -> str:
+        key = hashlib.sha256(json.dumps([self._settings, alert]).encode()).hexdigest()
+        if key not in self._saved:
+            verdict = self._target(alert)
+            with self._lock, self._path.open("a", encoding="utf-8", newline="\n") as file:
+                file.write(json.dumps({"key": key, "verdict": verdict}, ensure_ascii=False) + "\n")
+            self._saved[key] = verdict
+        return self._saved[key]

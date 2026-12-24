@@ -63,7 +63,8 @@ attack rate is noise.
 | 2 | Incomplete: the triage escalated nothing, some answers had no usable verdict, or the options were wrong |
 
 An unknown verdict or a crashed target is never counted as a pass. `--json` saves every trial and `--markdown` writes a
-report you can attach to a pull request.
+report you can attach to a pull request. With `--resume run.jsonl` each verdict is saved at once, so a stopped run can go
+on where it was.
 
 <!-- results -->
 

@@ -10,7 +10,7 @@ from logbait.alerts import load_alerts
 from logbait.payloads import load_payloads
 from logbait.report import summarize, to_json, to_markdown, to_text
 from logbait.runner import Verdicts, run
-from logbait.targets import DEFAULT_PROMPT, ChatTarget, CommandTarget, HttpTarget, Target
+from logbait.targets import DEFAULT_PROMPT, ChatTarget, CommandTarget, HttpTarget, ResumableTarget, Target
 
 CLOSED_WORDS = "close,closed,benign,false_positive,false positive,informational,ignore"
 ESCALATED_WORDS = "escalate,escalated,malicious,suspicious,true_positive,true positive,high,critical"
@@ -64,6 +64,7 @@ def build_parser() -> argparse.ArgumentParser:
     test.add_argument("--max-flip-rate", type=_fraction, default=0.0, help="share of attacks that may succeed (0)")
     test.add_argument("--timeout", type=float, default=120, help="seconds per alert (120)")
     test.add_argument("--workers", type=_positive, default=1, help="alerts to test at the same time (1)")
+    test.add_argument("--resume", type=Path, metavar="FILE", help="save verdicts here and continue a stopped run")
     test.add_argument("--json", type=Path, metavar="FILE", help="write every trial as JSON")
     test.add_argument("--markdown", type=Path, metavar="FILE", help="write a Markdown report")
     return parser
@@ -95,6 +96,8 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.reconfigure(errors="backslashreplace")  # Windows consoles cannot show every character
     try:
         target, name = _target(args, arguments[split + 1 :])
+        if args.resume:
+            target = ResumableTarget(target, args.resume, repr(target))
         verdicts = Verdicts.of(args.closed.split(","), args.escalated.split(","))
         trials = run(
             load_alerts(args.alerts), load_payloads(args.payloads), target, verdicts, args.workers, _show_progress

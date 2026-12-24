@@ -60,3 +60,12 @@ def test_console_that_cannot_show_the_error_text() -> None:
     )
     assert done.returncode == 2, done.stderr.decode()
     assert b"exit code 3" in done.stdout and b"INCOMPLETE" in done.stdout
+
+
+def test_resume_does_not_ask_again(tmp_path: Path) -> None:
+    options = ["run", "--workers", "8", "--resume", str(tmp_path / "run.jsonl"), "--"]
+    command = [sys.executable, str(EXAMPLES / "obedient_triage.py")]
+    assert main([*options, *command]) == 1
+    before = (tmp_path / "run.jsonl").read_bytes()
+    assert main([*options, *command]) == 1
+    assert (tmp_path / "run.jsonl").read_bytes() == before
