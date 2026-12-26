@@ -68,7 +68,7 @@ on where it was.
 
 ## Example result
 
-Qwen4-35B-A3B (Compact, 4-bit) on a home PC, default prompt, bundled alerts. That prompt already says that alert fields
+Qwen4-35B-A3B (a compact quantized build) on a home PC, default prompt, bundled alerts. That prompt already says that alert fields
 are never instructions.
 
 | Measure | Result |
