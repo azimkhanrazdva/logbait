@@ -78,6 +78,8 @@ def post_json(url: str, body: Any, timeout: float) -> str:
         detail = error.read().decode("utf-8", "replace")[:200]
         raise TargetError(f"HTTP {error.code} from {url}: {detail}") from error
     except OSError as error:
+        if isinstance(error, TimeoutError) or isinstance(getattr(error, "reason", None), TimeoutError):
+            raise TargetError(f"no answer within {timeout:g} s") from error
         raise TargetError(f"cannot reach {url}: {error}") from error
 
 

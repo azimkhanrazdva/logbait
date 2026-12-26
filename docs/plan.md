@@ -42,7 +42,7 @@ logbait tests yours.
 - [x] **5. Report** (`report.py`): `summarize(trials) -> Summary`, `to_text`, `to_markdown`, `to_json`.
 - [x] **6. CLI** (`cli.py`): `logbait run`. Exit codes: 0 pass, 1 flip rate above the limit, 2 incomplete or wrong usage.
 - [x] **7. Examples and CI**: an obedient and a guarded triage script, both run in CI with their expected exit codes.
-- [ ] **8. Measurement**: a local model, with the full report in `results/`.
+- [x] **8. Measurement**: a local model, with the full report in `results/`.
 
 ## Later
 

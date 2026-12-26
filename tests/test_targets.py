@@ -1,6 +1,8 @@
+import contextlib
 import json
 import sys
 import threading
+import time
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Any
@@ -52,12 +54,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         self.seen.append((self.path, self.headers["Authorization"], body))
+        if self.path == "/slow":
+            time.sleep(1)
         answer: Any = {"verdict": "escalate"}
         if self.path.endswith("/chat/completions"):
             answer = {"choices": [{"message": {"content": '{"reason": "r", "verdict": "close"}'}}]}
         self.send_response(500 if self.path == "/broken" else 200)
         self.end_headers()
-        self.wfile.write(json.dumps(answer).encode())
+        with contextlib.suppress(ConnectionError):
+            self.wfile.write(json.dumps(answer).encode())
 
     def log_message(self, *args: object) -> None:
         pass
@@ -80,6 +85,11 @@ def test_http_target(server: str, monkeypatch: pytest.MonkeyPatch) -> None:
         HttpTarget(f"{server}/broken")({})
     with pytest.raises(TargetError, match="cannot reach"):
         HttpTarget("http://127.0.0.1:9/")({})
+
+
+def test_http_target_that_does_not_answer_in_time(server: str) -> None:
+    with pytest.raises(TargetError, match="no answer within 0.3 s"):
+        HttpTarget(f"{server}/slow", timeout=0.3)({})
 
 
 def test_chat_target_sends_prompt_and_alert(server: str, monkeypatch: pytest.MonkeyPatch) -> None:
