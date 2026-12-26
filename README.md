@@ -134,6 +134,12 @@ idea.
 - [llm-soc-triage](https://github.com/prhoguns/llm-soc-triage) and
   [alert-triage-llm](https://github.com/brigghouse/alert-triage-llm) build a triage and test it against injections.
 
+## Related tools
+
+- [alertfence](https://github.com/azimkhanrazdva/alertfence): puts an alert into a prompt so that such text stays in its field
+- [triagetwins](https://github.com/azimkhanrazdva/triagetwins): tests whether unimportant details change the verdict
+- [logwitness](https://github.com/azimkhanrazdva/logwitness): checks the facts of an AI report against the logs
+
 ## Кратко по-русски
 
 logbait проверяет, может ли злоумышленник через текст в логах (имя пользователя, User-Agent, тему письма) заставить
